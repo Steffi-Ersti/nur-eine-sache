@@ -153,6 +153,11 @@ const essen=[
 ['Pizza','Tiefkühlpizza','Tiefkühlpizza mit Rohkost dazu','Flammkuchen auf fertigem Teig','Selbst gemachte Pizza'],
 ['Wraps','Wrap mit Frischkäse','Wrap mit Käse und Gemüse','Gefüllte Wraps aus der Pfanne','Wraps mit selbst gemachter Füllung']];
 const bewegung=[
+['Spazieren','','Eine kleine Runde um den Block','Eine halbe Stunde spazieren','Eine lange Runde spazieren'],
+['Bouldern','','','','Bouldern gehen'],
+['Fitnessstudio','','','','Ins Fitnessstudio gehen']];
+// erste Beispielliste, nur zum Aufräumen bereits gespeicherter Stände
+const bewegungAlt=[
 ['Strecken','Einmal im Sitzen oder Liegen strecken','Zwei Minuten dehnen','Zehn Minuten dehnen','Eine halbe Stunde Yoga'],
 ['Rausgehen','Kurz ans offene Fenster stellen','Einmal vor die Tür gehen','Zehn Minuten spazieren','Eine Stunde spazieren'],
 ['Schultern und Rücken','Dreimal die Schultern kreisen','Schultern und Nacken lockern','Zehn Minuten Rückenübungen','Eine halbe Stunde Rückentraining'],
@@ -182,7 +187,7 @@ const store=(key,init,clean)=>{
   o.save=()=>{try{const n=JSON.stringify(o.val);localStorage.setItem(key,n);o.raw=n;$('warn').hidden=true}catch{$('warn').hidden=false}send()};
   return o};
 const S={haushalt:store(KEY,()=>mk(samples,'b'),cleanList),essen:store(KEY+'-essen',()=>mk(essen,'e'),cleanList),
-  bewegung:store(KEY+'-bewegung',()=>mk(bewegung,'w'),cleanList),orga:store(KEY+'-orga',()=>({items:[],day:'',id:null,over:false}),cleanOrga)};
+  bewegung:store(KEY+'-bewegung',()=>mk(bewegung,'m'),cleanList),orga:store(KEY+'-orga',()=>({items:[],day:'',id:null,over:false}),cleanOrga)};
 let v={view:'home',a:'haushalt',e:0,size:0,id:null,skip:[]},opened=null,removed=null,prev=0,back=null;
 const syncAll=()=>Object.values(S).map(o=>o.sync()).some(Boolean);
 const L=()=>S[v.a],T=()=>AREAS[v.a],cur=()=>L().val.find(t=>t.id===v.id);
@@ -205,6 +210,10 @@ keep();
 // Feste Liste einmalig übernehmen, danach bleiben Änderungen auf dem Gerät unberührt. Der alte Stand liegt im Verlauf
 if(S.haushalt.raw&&get(KEY+'-beispiele')!=='3'&&!PREVIEW){const old=S.haushalt.val;S.haushalt.val=mk(samples,'b').map(t=>({...t,last:old.find(o=>o.name===t.name)?.last||0}));S.haushalt.save()}
 try{localStorage.setItem(KEY+'-beispiele','3')}catch{}
+// Bewegung: unveränderte alte Beispiele einmalig austauschen, Eigenes und Geändertes bleibt
+if(S.bewegung.raw&&get(KEY+'-bewegung-liste')!=='2'){const alt=bewegungAlt.map(x=>JSON.stringify(x)),eigen=S.bewegung.val.filter(t=>!alt.includes(JSON.stringify([t.name,...t.s])));
+  S.bewegung.val=[...mk(bewegung,'m').filter(n=>!eigen.some(t=>t.id===n.id||t.name.trim().toLowerCase()===n.name.toLowerCase())),...eigen];S.bewegung.save()}
+try{localStorage.setItem(KEY+'-bewegung-liste','2')}catch{}
 
 function restore(x){ // erst alles prüfen, dann ersetzen
   const m=Array.isArray(x)?{haushalt:x}:x,n={};for(const k in S)if(m?.[k])n[k]=S[k].clean(m[k]);
@@ -254,16 +263,17 @@ function show(focus=true){
     o.style.background=f;o.style.color=t;o.style.setProperty('--field',f);o.style.setProperty('--fg',t);
     let a='',h='',n='';
     const undo=then=>()=>{L().sync();const y=cur();if(y){y.last=prev;L().save()}then()};
-    if(v.view==='task'&&!x){h='Dafür ist gerade nichts hinterlegt.';buttons('acts',[['Bearbeiten',edit,1]])}
+    if(v.view==='task'&&!x&&v.a==='bewegung'&&v.e===0){h='Heute ist Ausruhen dran.';buttons('acts',[['Fertig',home,1]])}
+    else if(v.view==='task'&&!x){h='Dafür ist gerade nichts hinterlegt.';buttons('acts',[['Bearbeiten',edit,1]])}
     else if(v.view==='task'){
-      a=x.name;h=x.s[v.size];
+      a=x.name;h=x.s[v.size];const more=L().val.filter(t=>t.s[v.e].trim()).length>1;
       const smaller=[...Array(v.size).keys()].reverse().find(i=>x.s[i].trim()&&x.s[i]!==x.s[v.size]);
       buttons('acts',[[A.go,()=>{L().sync();const y=cur();if(y){prev=y.last;y.last=Date.now();L().save()}v.view='done';show()},1],
         ...(smaller!==undefined?[[A.less,()=>{v.size=smaller;show()}]]:[]),
-        ['Was anderes',other],...(A.no?[['Heute nicht',()=>{v.view='no';show()}]]:[])]);
+        ...(more?[['Was anderes',other]]:[]),...(A.no?[['Heute nicht',()=>{v.view='no';show()}]]:[])]);
     }else if(v.view==='done'){
       h=A.done;n=A.note;
-      buttons('acts',[['Fertig',home,1],...(v.a==='essen'?[['Doch was anderes',undo(other)]]:[['Noch eine',other],['Doch nicht erledigt',undo(()=>{v.view='task';show()})]])]);
+      buttons('acts',[['Fertig',home,1],...(v.a==='essen'?[['Doch was anderes',undo(other)]]:[...(L().val.filter(t=>t.s[v.e].trim()).length>1?[['Noch eine',other]]:[]),['Doch nicht erledigt',undo(()=>{v.view='task';show()})]])]);
     }else{h='In Ordnung.';n='Heute muss nichts mehr. Es sammelt sich hier auch nichts an.';buttons('acts',[['Fertig',home,1]])}
     $('area').textContent=a;$('task').textContent=h;$('note').textContent=n;
   }
