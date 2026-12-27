@@ -3,18 +3,17 @@
 <head>
 <meta charset="utf-8">
 <title>Nur eine Sache</title>
+<meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f4f8fb" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f1820" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4f8fb">
 <meta name="apple-mobile-web-app-title" content="Nur eine">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 @font-face{font-family:Figtree;src:url(figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
-:root{--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px);color-scheme:light dark;--bg:light-dark(#f4f8fb,#0f1820);--ink:light-dark(#14293a,#e8f0f5);--line:light-dark(#b9cad6,#3d5262);
---c0:light-dark(#1f4460,#17303f);--t0:#f1f7fb;--c1:light-dark(#3f6f91,#28506a);--t1:#f1f7fb;--c2:light-dark(#8fb6cf,#43708d);--t2:light-dark(#14293a,#f1f7fb);--c3:light-dark(#d3e5ef,#a3c5d8);--t3:#14293a}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px);color-scheme:only light;--bg:#f4f8fb;--ink:#14293a;--line:#b9cad6;
+--c0:#1f4460;--t0:#f1f7fb;--c1:#3f6f91;--t1:#f1f7fb;--c2:#8fb6cf;--t2:#14293a;--c3:#d3e5ef;--t3:#14293a}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
