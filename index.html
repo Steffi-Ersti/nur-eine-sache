@@ -154,10 +154,21 @@ const essen=[
 ['Wraps','Wrap mit Frischkäse','Wrap mit Käse und Gemüse','Gefüllte Wraps aus der Pfanne','Wraps mit selbst gemachter Füllung']];
 const bewegung=[
 ['Spazieren','','Eine kleine Runde um den Block','Eine halbe Stunde spazieren','Eine lange Runde spazieren'],
-['Bouldern','','','','Bouldern gehen'],
-['Fitnessstudio','','','','Ins Fitnessstudio gehen']];
-// erste Beispielliste, nur zum Aufräumen bereits gespeicherter Stände
+['Mit Musik oder Podcast','','Mit Musik eine kleine Runde drehen','Eine Podcastfolge lang spazieren',''],
+['Mit Ziel','','Zu Fuß etwas zu trinken holen','Zu einem Café spazieren','Zu Fuß in einen anderen Stadtteil'],
+['Ins Grüne','','Kurz in den nächsten Park gehen','Eine Runde durch den Park drehen','Lange im Wald oder am Wasser spazieren'],
+['Mit jemandem','','Kurz rausgehen und dabei jemanden anrufen','Beim Spazieren mit jemandem telefonieren','Jemanden zu einem langen Spaziergang treffen'],
+['Unterwegs erledigen','','Eine Kleinigkeit zu Fuß besorgen','Den Einkauf zu Fuß machen',''],
+['Neue Wege','','','Durch Straßen spazieren, die du noch nicht kennst','Eine neue Gegend zu Fuß erkunden'],
+['Bouldern','','','Kurz bouldern, nur leichte Routen','Bouldern gehen'],
+['Bouldern zu zweit','','','','Mit jemandem bouldern gehen'],
+['Fitnessstudio','','','','Ins Fitnessstudio gehen'],
+['Fitnessstudio light','','','','Ins Fitnessstudio, aber nur für deine Lieblingsübungen']];
+// frühere Beispiellisten, nur zum Aufräumen bereits gespeicherter Stände
 const bewegungAlt=[
+['Spazieren','','Eine kleine Runde um den Block','Eine halbe Stunde spazieren','Eine lange Runde spazieren'],
+['Bouldern','','','','Bouldern gehen'],
+['Fitnessstudio','','','','Ins Fitnessstudio gehen'],
 ['Strecken','Einmal im Sitzen oder Liegen strecken','Zwei Minuten dehnen','Zehn Minuten dehnen','Eine halbe Stunde Yoga'],
 ['Rausgehen','Kurz ans offene Fenster stellen','Einmal vor die Tür gehen','Zehn Minuten spazieren','Eine Stunde spazieren'],
 ['Schultern und Rücken','Dreimal die Schultern kreisen','Schultern und Nacken lockern','Zehn Minuten Rückenübungen','Eine halbe Stunde Rückentraining'],
@@ -187,7 +198,7 @@ const store=(key,init,clean)=>{
   o.save=()=>{try{const n=JSON.stringify(o.val);localStorage.setItem(key,n);o.raw=n;$('warn').hidden=true}catch{$('warn').hidden=false}send()};
   return o};
 const S={haushalt:store(KEY,()=>mk(samples,'b'),cleanList),essen:store(KEY+'-essen',()=>mk(essen,'e'),cleanList),
-  bewegung:store(KEY+'-bewegung',()=>mk(bewegung,'m'),cleanList),orga:store(KEY+'-orga',()=>({items:[],day:'',id:null,over:false}),cleanOrga)};
+  bewegung:store(KEY+'-bewegung',()=>mk(bewegung,'n'),cleanList),orga:store(KEY+'-orga',()=>({items:[],day:'',id:null,over:false}),cleanOrga)};
 let v={view:'home',a:'haushalt',e:0,size:0,id:null,skip:[]},opened=null,removed=null,prev=0,back=null;
 const syncAll=()=>Object.values(S).map(o=>o.sync()).some(Boolean);
 const L=()=>S[v.a],T=()=>AREAS[v.a],cur=()=>L().val.find(t=>t.id===v.id);
@@ -211,9 +222,9 @@ keep();
 if(S.haushalt.raw&&get(KEY+'-beispiele')!=='3'&&!PREVIEW){const old=S.haushalt.val;S.haushalt.val=mk(samples,'b').map(t=>({...t,last:old.find(o=>o.name===t.name)?.last||0}));S.haushalt.save()}
 try{localStorage.setItem(KEY+'-beispiele','3')}catch{}
 // Bewegung: unveränderte alte Beispiele einmalig austauschen, Eigenes und Geändertes bleibt
-if(S.bewegung.raw&&get(KEY+'-bewegung-liste')!=='2'){const alt=bewegungAlt.map(x=>JSON.stringify(x)),eigen=S.bewegung.val.filter(t=>!alt.includes(JSON.stringify([t.name,...t.s])));
-  S.bewegung.val=[...mk(bewegung,'m').filter(n=>!eigen.some(t=>t.id===n.id||t.name.trim().toLowerCase()===n.name.toLowerCase())),...eigen];S.bewegung.save()}
-try{localStorage.setItem(KEY+'-bewegung-liste','2')}catch{}
+if(S.bewegung.raw&&get(KEY+'-bewegung-liste')!=='3'){const alt=bewegungAlt.map(x=>JSON.stringify(x)),vor=S.bewegung.val,eigen=vor.filter(t=>!alt.includes(JSON.stringify([t.name,...t.s])));
+  S.bewegung.val=[...mk(bewegung,'n').filter(n=>!eigen.some(t=>t.name.trim().toLowerCase()===n.name.toLowerCase())).map(n=>({...n,last:vor.find(t=>t.name===n.name)?.last||0})),...eigen];S.bewegung.save()}
+try{localStorage.setItem(KEY+'-bewegung-liste','3')}catch{}
 
 function restore(x){ // erst alles prüfen, dann ersetzen
   const m=Array.isArray(x)?{haushalt:x}:x,n={};for(const k in S)if(m?.[k])n[k]=S[k].clean(m[k]);
