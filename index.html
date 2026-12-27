@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Nur eine Sache</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fff8ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d1522" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="Nur eine">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+@font-face{font-family:Figtree;src:url(figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+:root{--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px);color-scheme:light dark;--bg:light-dark(#fff8ee,#1d1522);--ink:light-dark(#2b1a33,#f7ecdf);--line:light-dark(#cdbfc4,#5b4a63);
+--c0:light-dark(#3f2650,#35203f);--t0:#fbeedd;--c1:light-dark(#96466a,#6d3450);--t1:#fff1e4;--c2:light-dark(#ee8d72,#a04c3a);--t2:light-dark(#2b1a33,#fff1e4);--c3:light-dark(#f8d160,#d3a63a);--t3:#2b1a33}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(32px,6vw,46px);line-height:1.05;margin:0;font-weight:700;text-wrap:balance}
+p{margin:0;max-width:60ch}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;min-height:48px}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}h1:focus{outline:none}
+[hidden]{display:none!important}
+.btn{border:2px solid currentColor;background:none;border-radius:14px;padding:10px 20px;font-weight:600}
+.link{border:0;background:none;padding:10px 0;text-decoration:underline;text-underline-offset:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#home{min-height:100%;display:flex;flex-direction:column}
+#home header{padding:calc(28px + var(--top)) max(5vw,20px) 22px;display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-between;align-items:center}
+.lvl{flex:1;min-height:100px;border:0;text-align:left;padding:20px max(5vw,20px);display:flex;flex-direction:column;justify-content:flex-end}
+.lvl:last-child{padding-bottom:calc(20px + var(--bot))}
+.lvl b{font-size:clamp(30px,6vw,44px);line-height:1.1}
+.lvl:focus-visible{outline-offset:-8px}
+.lvl[data-e="0"]{background:var(--c0);color:var(--t0)}.lvl[data-e="1"]{background:var(--c1);color:var(--t1)}.lvl[data-e="2"]{background:var(--c2);color:var(--t2)}.lvl[data-e="3"]{background:var(--c3);color:var(--t3)}
+</style>
+<main id="home">
+  <header><h1 tabindex="-1">Wie viel Energie hast du gerade?</h1><button class="link" id="toEdit">Aufgaben bearbeiten</button></header>
+  <button class="lvl" data-e="0"><b>Keine</b></button>
+  <button class="lvl" data-e="1"><b>Wenig</b></button>
+  <button class="lvl" data-e="2"><b>Etwas</b></button>
+  <button class="lvl" data-e="3"><b>Viel</b></button>
+</main>
+
+<style>
+.full{min-height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:36px;padding:calc(20px + var(--top)) max(5vw,20px) calc(32px + var(--bot))}
+.full .mid{display:grid;gap:14px}
+.full h1{font-size:clamp(38px,9vw,72px);max-width:15ch;overflow-wrap:break-word}
+.acts{display:flex;flex-wrap:wrap;gap:12px}
+.acts .main{flex:1 0 100%;min-height:64px;font-size:20px;background:var(--fg);border-color:var(--fg)}
+.acts .main span{color:var(--field)}
+.acts .btn:not(.main){flex:1 1 140px}
+</style>
+<main id="one" class="full" hidden>
+  <div><button class="link" id="back">Zurück</button></div>
+  <div class="mid"><p id="area"></p><h1 id="task" tabindex="-1"></h1><p id="note"></p></div>
+  <div class="acts" id="acts"></div>
+</main>
+
+<style>
+#edit{padding:calc(20px + var(--top)) max(5vw,20px) calc(60px + var(--bot));max-width:900px;margin:auto;display:grid;gap:22px}
+#list{display:grid;gap:28px}
+fieldset{border:0;border-top:2px solid var(--line);margin:0;padding:18px 0 0;display:grid;gap:10px}
+.row{display:flex;gap:16px;align-items:end}.row label{flex:1}
+label{display:grid;gap:4px;font-size:15px}
+input,textarea{width:100%;font-size:17px;min-height:46px;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:transparent}
+.sizes{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}
+.name{font-weight:700}
+#msg:empty{display:none}
+#undo{justify-self:start}
+details{border-top:2px solid var(--line);padding-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px}
+details>div{display:grid;gap:12px}
+</style>
+<main id="edit" hidden>
+  <div><button class="link" id="back2">Zurück</button></div>
+  <h1 tabindex="-1">Aufgaben</h1>
+  <p>Zum Start stehen hier Beispiele. Ändere oder lösche, was nicht passt. Lässt du eine Größe leer, wird die Aufgabe bei dieser Energie nicht vorgeschlagen. Änderungen werden sofort gespeichert.</p>
+  <button class="btn" id="add">Neue Aufgabe</button>
+  <button class="btn" id="undo" hidden>Löschen rückgängig</button>
+  <div id="list"></div>
+  <details><summary>Sicherung</summary><div>
+    <p>Deine Aufgaben liegen nur auf diesem Gerät. Mit einer Sicherung kannst du sie übertragen oder wiederherstellen.</p>
+    <button class="btn" id="file">Sicherung als Datei speichern</button>
+    <label for="open">Sicherungsdatei laden<input type="file" id="open" accept=".json,application/json"></label>
+    <button class="btn" id="copy">Sicherung kopieren</button>
+    <label for="paste">Sicherungstext<textarea id="paste" rows="4"></textarea></label>
+    <button class="btn" id="load">Aufgaben hieraus ersetzen</button>
+  </div></details>
+  <p id="msg" role="status"></p>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i),KEY='nur-eine-sache-v1';
+const samples=[
+['Geschirr','Ein Glas abspülen','Drei Teile spülen','Fünf Teile spülen oder einräumen','Küche einmal komplett machen'],
+['Wäsche','Wäsche vom Boden in den Korb legen','Wäsche in Hell und Dunkel sortieren','Eine Maschine anstellen','Eine Ladung zusammenlegen und wegräumen'],
+['Müll','Drei Teile Müll wegwerfen','Den Müll in einem Raum einsammeln','Einen Müllbeutel zubinden und an die Tür stellen','Allen Müll rausbringen'],
+['Bad','Ein Handtuch gerade hängen','Ein frisches Handtuch hinhängen','Das Waschbecken auswischen','Waschbecken, Dusche und WC putzen'],
+['Boden','Eine Sache vom Boden aufheben','Fünf Sachen vom Boden aufheben','Einen Raum saugen','Die ganze Wohnung saugen'],
+['Aufräumen','Eine Sache an ihren Platz legen','Fünf Sachen an ihren Platz legen','Eine Fläche freiräumen','Einen Raum aufräumen'],
+['Bett','Die Bettdecke aufschütteln','Das Bett machen','Das Kissen neu beziehen','Das Bett komplett neu beziehen'],
+['Kühlschrank','Eine abgelaufene Sache wegwerfen','Ein Fach nach Abgelaufenem durchsehen','Ein Fach auswischen','Den Kühlschrank ausräumen und auswischen']];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const fresh=()=>samples.map(([name,...s],i)=>({id:'b'+i,name,s,last:0}));
+// Ältere Stände hatten drei Größen: „Wenig“ kommt dazu, eigene Texte bleiben erhalten
+const four=t=>{if(t.s.length===3){const b=samples.find(x=>x[0]===t.name&&x[1]===t.s[0]);t.s.splice(1,0,b?b[2]:t.s[0])}return t};
+const clean=a=>{if(!Array.isArray(a))throw 0;return a.map(t=>{if(!t||!Array.isArray(t.s))throw 0;four(t);return{id:uid(),name:String(t.name??''),s:[0,1,2,3].map(i=>String(t.s[i]??'')),last:Number(t.last)||0}})};
+let tasks,removed=null,prev=0;
+let v={view:'home',e:0,size:0,id:null,skip:[]};
+try{const r=localStorage.getItem(KEY);tasks=r?JSON.parse(r):fresh();if(!Array.isArray(tasks))tasks=fresh();tasks.forEach(four)}catch{tasks=fresh()}
+const say=t=>$('msg').textContent=t;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch{say('Dieser Browser speichert gerade nicht. Kopiere dir eine Sicherung.')}};
+const cur=()=>tasks.find(t=>t.id===v.id);
+
+function pick(){
+  const all=tasks.filter(t=>t.s[v.e].trim());
+  let c=all.filter(t=>!v.skip.includes(t.id));
+  if(!c.length){v.skip=all.length>1&&v.id?[v.id]:[];c=all.filter(t=>!v.skip.includes(t.id))}
+  // am längsten nicht gemacht zuerst, bei Gleichstand zufällig
+  const min=Math.min(...c.map(t=>t.last));c=c.filter(t=>t.last===min);
+  v.id=c.length?c[Math.floor(Math.random()*c.length)].id:null;v.size=v.e;v.view='task';show();
+}
+function buttons(list){
+  $('acts').replaceChildren(...list.map(([label,fn,main])=>{const b=document.createElement('button'),s=document.createElement('span');
+    b.className='btn'+(main?' main':'');s.textContent=label;b.append(s);b.onclick=fn;return b}));
+}
+const home=()=>{v.view='home';v.skip=[];v.id=null;show()};
+const other=()=>{if(v.id)v.skip.push(v.id);pick()};
+function show(focus=true){
+  const one=['task','done','no'].includes(v.view);
+  $('home').hidden=v.view!=='home';$('one').hidden=!one;$('edit').hidden=v.view!=='edit';
+  if(one){
+    const o=$('one'),f=`var(--c${v.e})`,t=`var(--t${v.e})`;
+    o.style.background=f;o.style.color=t;o.style.setProperty('--field',f);o.style.setProperty('--fg',t);
+    let a='',h='',n='';const x=cur();
+    if(v.view==='task'&&!x){h='Dafür ist gerade nichts hinterlegt.';buttons([['Aufgaben bearbeiten',()=>{v.view='edit';show()},1]])}
+    else if(v.view==='task'){
+      a=x.name;h=x.s[v.size];
+      const smaller=[...Array(v.size).keys()].reverse().find(i=>x.s[i].trim()&&x.s[i]!==x.s[v.size]);
+      buttons([['Erledigt',()=>{prev=x.last;x.last=Date.now();save();v.view='done';show()},1],
+        ...(smaller!==undefined?[['Kleiner, bitte',()=>{v.size=smaller;show()}]]:[]),
+        ['Was anderes',other],['Heute nicht',()=>{v.view='no';show()}]]);
+    }else if(v.view==='done'){
+      h='Gut. Das reicht.';n='Du kannst hier aufhören.';
+      buttons([['Fertig',home,1],['Noch eine',other],['Doch nicht erledigt',()=>{if(x){x.last=prev;save()}v.view='task';show()}]]);
+    }else{h='In Ordnung.';n='Heute muss nichts mehr. Es sammelt sich hier auch nichts an.';buttons([['Fertig',home,1]])}
+    $('area').textContent=a;$('task').textContent=h;$('note').textContent=n;
+  }
+  if(v.view==='edit')list();
+  if(focus){scrollTo(0,0);document.querySelector('main:not([hidden]) h1').focus()}
+}
+function field(label,id,val,set,cls){
+  const l=document.createElement('label'),i=document.createElement('input');l.htmlFor=i.id=id;i.value=val;if(cls)i.className=cls;
+  i.oninput=()=>{set(i.value);save()};l.append(label,i);return l;
+}
+function list(){
+  $('undo').hidden=!removed;
+  $('list').replaceChildren(...tasks.map(t=>{
+    const f=document.createElement('fieldset'),r=document.createElement('div'),z=document.createElement('div'),d=document.createElement('button');
+    r.className='row';z.className='sizes';d.className='link';d.textContent='Löschen';d.setAttribute('aria-label',(t.name||'Aufgabe')+' löschen');
+    d.onclick=()=>{const i=tasks.indexOf(t);removed={t,i};tasks.splice(i,1);save();list();$('undo').scrollIntoView({block:'center'});$('undo').focus()};
+    r.append(field('Aufgabe','n-'+t.id,t.name,x=>t.name=x,'name'),d);
+    z.append(...['Keine Energie','Wenig Energie','Etwas Energie','Viel Energie'].map((l,i)=>field(l,`s${i}-`+t.id,t.s[i],x=>t.s[i]=x)));
+    f.append(r,z);return f}));
+}
+document.querySelectorAll('.lvl').forEach(b=>b.onclick=()=>{v.e=+b.dataset.e;v.skip=[];v.id=null;pick()});
+$('toEdit').onclick=()=>{v.view='edit';show()};
+$('back').onclick=$('back2').onclick=()=>{removed=null;say('');home()};
+$('add').onclick=()=>{const t={id:uid(),name:'',s:['','','',''],last:0};tasks.unshift(t);save();list();$('n-'+t.id).focus()};
+$('undo').onclick=()=>{if(removed)tasks.splice(removed.i,0,removed.t);removed=null;save();list()};
+$('copy').onclick=async()=>{const s=JSON.stringify(tasks);try{await navigator.clipboard.writeText(s);say('Kopiert.')}catch{$('paste').value=s;$('paste').select();say('Kopieren ging nicht automatisch. Der Text steht jetzt im Feld.')}};
+const restore=text=>{try{tasks=clean(JSON.parse(text));removed=null;save();list();say('Aufgaben ersetzt.')}catch{say('Das ist keine gültige Sicherung. Deine Aufgaben sind unverändert.')}};
+$('load').onclick=()=>restore($('paste').value);
+$('open').onchange=async e=>{const f=e.target.files[0];if(f)restore(await f.text());e.target.value=''};
+$('file').onclick=async()=>{
+  const f=new File([JSON.stringify(tasks)],'nur-eine-sache-sicherung.json',{type:'application/json'});
+  // Teilen-Menü auf dem Handy, sonst Download
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)};
+navigator.storage?.persist?.().catch(()=>{});
+navigator.serviceWorker?.register('sw.js').catch(()=>{});
+show(false);
+}
+</script>
+</body>
+</html>
