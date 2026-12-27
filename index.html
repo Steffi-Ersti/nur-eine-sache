@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <title>Nur eine Sache</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#fff8ee" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1d1522" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fbf5f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b141e" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-title" content="Nur eine">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 @font-face{font-family:Figtree;src:url(figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
-:root{--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px);color-scheme:light dark;--bg:light-dark(#fff8ee,#1d1522);--ink:light-dark(#2b1a33,#f7ecdf);--line:light-dark(#cdbfc4,#5b4a63);
---c0:light-dark(#3f2650,#35203f);--t0:#fbeedd;--c1:light-dark(#96466a,#6d3450);--t1:#fff1e4;--c2:light-dark(#ee8d72,#a04c3a);--t2:light-dark(#2b1a33,#fff1e4);--c3:light-dark(#f8d160,#d3a63a);--t3:#2b1a33}
+:root{--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px);color-scheme:light dark;--bg:light-dark(#fbf5f3,#1b141e);--ink:light-dark(#2f1f35,#f5eaec);--line:light-dark(#d3c1ca,#574859);
+--c0:light-dark(#4a3050,#33233a);--t0:#fbf0ef;--c1:light-dark(#7d5878,#553c55);--t1:#fbf0ef;--c2:light-dark(#bd96ab,#7a5a71);--t2:light-dark(#2f1f35,#fbf0ef);--c3:light-dark(#ecd6d8,#c9aab4);--t3:#2f1f35}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -64,8 +64,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;min-heigh
 
 <style>
 #edit{padding:calc(20px + var(--top)) max(5vw,20px) calc(60px + var(--bot));max-width:900px;margin:auto;display:grid;gap:22px}
-#list{display:grid;gap:28px}
-fieldset{border:0;border-top:2px solid var(--line);margin:0;padding:18px 0 0;display:grid;gap:10px}
+#list summary{font-size:19px;padding:6px 0}#list details:last-child{border-bottom:2px solid var(--line)}
 .row{display:flex;gap:16px;align-items:end}.row label{flex:1}
 label{display:grid;gap:4px;font-size:15px}
 input,textarea{width:100%;font-size:17px;min-height:46px;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:transparent}
@@ -73,13 +72,13 @@ input,textarea{width:100%;font-size:17px;min-height:46px;padding:9px 12px;border
 .name{font-weight:700}
 #msg:empty{display:none}
 #undo{justify-self:start}
-details{border-top:2px solid var(--line);padding-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px}
-details>div{display:grid;gap:12px}
+details{border-top:2px solid var(--line);padding:8px 0}summary{cursor:pointer;font-weight:600;min-height:44px}
+details>div{display:grid;gap:12px;padding-bottom:14px}
 </style>
 <main id="edit" hidden>
   <div><button class="link" id="back2">Zurück</button></div>
   <h1 tabindex="-1">Aufgaben</h1>
-  <p>Zum Start stehen hier Beispiele. Ändere oder lösche, was nicht passt. Lässt du eine Größe leer, wird die Aufgabe bei dieser Energie nicht vorgeschlagen. Änderungen werden sofort gespeichert.</p>
+  <p>Zum Start stehen hier Beispiele. Tippe eine an, um sie zu ändern oder zu löschen. Lässt du eine Größe leer, wird die Aufgabe bei dieser Energie nicht vorgeschlagen. Änderungen werden sofort gespeichert.</p>
   <button class="btn" id="add">Neue Aufgabe</button>
   <button class="btn" id="undo" hidden>Löschen rückgängig</button>
   <div id="list"></div>
@@ -105,15 +104,39 @@ const samples=[
 ['Boden','Eine Sache vom Boden aufheben','Fünf Sachen vom Boden aufheben','Einen Raum saugen','Die ganze Wohnung saugen'],
 ['Aufräumen','Eine Sache an ihren Platz legen','Fünf Sachen an ihren Platz legen','Eine Fläche freiräumen','Einen Raum aufräumen'],
 ['Bett','Die Bettdecke aufschütteln','Das Bett machen','Das Kissen neu beziehen','Das Bett komplett neu beziehen'],
-['Kühlschrank','Eine abgelaufene Sache wegwerfen','Ein Fach nach Abgelaufenem durchsehen','Ein Fach auswischen','Den Kühlschrank ausräumen und auswischen']];
+['Kühlschrank','Eine abgelaufene Sache wegwerfen','Ein Fach nach Abgelaufenem durchsehen','Ein Fach auswischen','Den Kühlschrank ausräumen und auswischen'],
+['Lüften','Ein Fenster öffnen','Einen Raum fünf Minuten lüften','Zwei Räume lüften','Die ganze Wohnung lüften und dabei Fensterbänke abwischen'],
+['Herd','Einen Fleck am kalten Herd wegwischen','Das kalte Kochfeld abwischen','Kochfeld und Wand dahinter abwischen','Herd und Backofen putzen, wenn alles kalt ist'],
+['Spüle','Den Schwamm ausspülen','Das Becken ausspülen','Spüle und Armatur putzen','Spüle, Armatur und Arbeitsfläche putzen'],
+['Esstisch','Eine Sache vom Tisch nehmen','Den Tisch halb freiräumen','Den Tisch abräumen und abwischen','Tisch und Stühle putzen und darunter saugen'],
+['Staub','Eine kleine Stelle abwischen','Ein Regalbrett abstauben','Ein ganzes Regal abstauben','Alle Flächen in einem Raum abstauben'],
+['Spiegel','Einen Fleck vom Spiegel wischen','Einen Spiegel putzen','Spiegel und Waschbecken putzen','Alle Spiegel in der Wohnung putzen'],
+['Fenster','Einen Fingerabdruck wegwischen','Eine Fensterbank abwischen','Ein Fenster putzen','Alle Fenster in einem Raum putzen'],
+['Altglas und Papier','Eine leere Flasche zum Altglas stellen','Einen Karton zerkleinern','Altpapier zusammenpacken','Altglas und Altpapier wegbringen'],
+['Handtücher','Ein benutztes Handtuch in die Wäsche geben','Das Geschirrtuch austauschen','Alle Handtücher austauschen','Handtücher waschen und aufhängen'],
+['Kleidung','Ein Kleidungsstück weghängen','Drei Kleidungsstücke weghängen','Den Kleiderstapel wegräumen','Ein Schrankfach aussortieren'],
+['Flur','Ein Paar Schuhe wegstellen','Alle Schuhe ordentlich hinstellen','Schuhe und Jacken wegräumen','Den Flur aufräumen und saugen'],
+['Sofa','Ein Kissen zurechtrücken','Decken und Kissen ordnen','Das Sofa freiräumen','Das Sofa absaugen, auch in den Ritzen'],
+['Nachttisch','Ein Glas in die Küche bringen','Drei Sachen wegräumen','Den Nachttisch freiräumen und abwischen','Rund ums Bett aufräumen und saugen'],
+['Vorräte','Eine fehlende Sache notieren','Eine kurze Einkaufsliste schreiben','Ein Vorratsfach durchsehen','Den Vorratsschrank ausräumen und auswischen'],
+['Post','Einen Brief öffnen','Werbung aussortieren','Die Post auf „erledigen“ und „ablegen“ verteilen','Die Post durchgehen und ablegen'],
+['Pflanzen','Eine Pflanze anschauen, ob sie Wasser braucht','Eine Pflanze gießen','Alle Pflanzen gießen','Pflanzen gießen und welke Blätter entfernen']];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const fresh=()=>samples.map(([name,...s],i)=>({id:'b'+i,name,s,last:0}));
 // Ältere Stände hatten drei Größen: „Wenig“ kommt dazu, eigene Texte bleiben erhalten
 const four=t=>{if(t.s.length===3){const b=samples.find(x=>x[0]===t.name&&x[1]===t.s[0]);t.s.splice(1,0,b?b[2]:t.s[0])}return t};
 const clean=a=>{if(!Array.isArray(a))throw 0;return a.map(t=>{if(!t||!Array.isArray(t.s))throw 0;four(t);return{id:uid(),name:String(t.name??''),s:[0,1,2,3].map(i=>String(t.s[i]??'')),last:Number(t.last)||0}})};
-let tasks,removed=null,prev=0;
+let tasks,opened=null,removed=null,prev=0;
 let v={view:'home',e:0,size:0,id:null,skip:[]};
 try{const r=localStorage.getItem(KEY);tasks=r?JSON.parse(r):fresh();if(!Array.isArray(tasks))tasks=fresh();tasks.forEach(four)}catch{tasks=fresh()}
+// Später ergänzte Beispiele einmalig anhängen, ohne eigene Aufgaben zu verändern
+try{const S=KEY+'-beispiele';
+  if(localStorage.getItem(KEY)&&!localStorage.getItem(S)){
+    const names=tasks.map(t=>t.name.trim().toLowerCase());
+    tasks.push(...fresh().slice(8).filter(t=>!names.includes(t.name.toLowerCase())));
+    localStorage.setItem(KEY,JSON.stringify(tasks));
+  }
+  localStorage.setItem(S,'2')}catch{}
 const say=t=>$('msg').textContent=t;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch{say('Dieser Browser speichert gerade nicht. Kopiere dir eine Sicherung.')}};
 const cur=()=>tasks.find(t=>t.id===v.id);
@@ -162,17 +185,17 @@ function field(label,id,val,set,cls){
 function list(){
   $('undo').hidden=!removed;
   $('list').replaceChildren(...tasks.map(t=>{
-    const f=document.createElement('fieldset'),r=document.createElement('div'),z=document.createElement('div'),d=document.createElement('button');
+    const f=document.createElement('details'),m=document.createElement('summary'),w=document.createElement('div'),r=document.createElement('div'),z=document.createElement('div'),d=document.createElement('button');
     r.className='row';z.className='sizes';d.className='link';d.textContent='Löschen';d.setAttribute('aria-label',(t.name||'Aufgabe')+' löschen');
     d.onclick=()=>{const i=tasks.indexOf(t);removed={t,i};tasks.splice(i,1);save();list();$('undo').scrollIntoView({block:'center'});$('undo').focus()};
-    r.append(field('Aufgabe','n-'+t.id,t.name,x=>t.name=x,'name'),d);
+    r.append(field('Aufgabe','n-'+t.id,t.name,x=>{t.name=x;m.textContent=x||'Neue Aufgabe'},'name'),d);
     z.append(...['Keine Energie','Wenig Energie','Etwas Energie','Viel Energie'].map((l,i)=>field(l,`s${i}-`+t.id,t.s[i],x=>t.s[i]=x)));
-    f.append(r,z);return f}));
+    m.textContent=t.name||'Neue Aufgabe';f.open=t.id===opened;w.append(r,z);f.append(m,w);return f}));
 }
 document.querySelectorAll('.lvl').forEach(b=>b.onclick=()=>{v.e=+b.dataset.e;v.skip=[];v.id=null;pick()});
 $('toEdit').onclick=()=>{v.view='edit';show()};
 $('back').onclick=$('back2').onclick=()=>{removed=null;say('');home()};
-$('add').onclick=()=>{const t={id:uid(),name:'',s:['','','',''],last:0};tasks.unshift(t);save();list();$('n-'+t.id).focus()};
+$('add').onclick=()=>{const t={id:uid(),name:'',s:['','','',''],last:0};tasks.unshift(t);opened=t.id;save();list();$('n-'+t.id).focus()};
 $('undo').onclick=()=>{if(removed)tasks.splice(removed.i,0,removed.t);removed=null;save();list()};
 $('copy').onclick=async()=>{const s=JSON.stringify(tasks);try{await navigator.clipboard.writeText(s);say('Kopiert.')}catch{$('paste').value=s;$('paste').select();say('Kopieren ging nicht automatisch. Der Text steht jetzt im Feld.')}};
 const restore=text=>{try{tasks=clean(JSON.parse(text));removed=null;save();list();say('Aufgaben ersetzt.')}catch{say('Das ist keine gültige Sicherung. Deine Aufgaben sind unverändert.')}};
