@@ -79,7 +79,7 @@ details>div{display:grid;gap:12px;padding-bottom:14px}
 <main id="edit" hidden>
   <div><button class="link" id="back2">Zurück</button></div>
   <h1 tabindex="-1">Aufgaben</h1>
-  <p>Zum Start stehen hier Beispiele. Tippe eine an, um sie zu ändern oder zu löschen. Lässt du eine Größe leer, wird die Aufgabe bei dieser Energie nicht vorgeschlagen. Änderungen werden sofort gespeichert.</p>
+  <p>Tippe eine Aufgabe an, um sie zu ändern oder zu löschen. Lässt du eine Größe leer, wird die Aufgabe bei dieser Energie nicht vorgeschlagen. Änderungen werden sofort gespeichert.</p>
   <button class="btn" id="add">Neue Aufgabe</button>
   <button class="btn" id="undo" hidden>Löschen rückgängig</button>
   <div id="list"></div>
@@ -103,10 +103,10 @@ details>div{display:grid;gap:12px;padding-bottom:14px}
 {
 const $=i=>document.getElementById(i),KEY='nur-eine-sache-v1';
 const samples=[
-['Geschirr','Ein Glas abspülen','Drei Teile spülen','Fünf Teile spülen oder einräumen','Küche einmal komplett machen'],
-['Wäsche','Wäsche vom Boden in den Korb legen','Wäsche in Hell und Dunkel sortieren','Eine Maschine anstellen','Eine Ladung zusammenlegen und wegräumen'],
-['Müll','Drei Teile Müll wegwerfen','Den Müll in einem Raum einsammeln','Einen Müllbeutel zubinden und an die Tür stellen','Allen Müll rausbringen'],
-['Bad','Ein Handtuch gerade hängen','Ein frisches Handtuch hinhängen','Das Waschbecken auswischen','Waschbecken, Dusche und WC putzen'],
+['Küche','Arbeitsfläche wischen','Spülmaschine einräumen','Spülmaschine ausräumen','Backofen reinigen'],
+['Wäsche','Wäsche vom Boden in den Korb legen','Wäsche in Hell und Dunkel sortieren','Eine Maschine anstellen','Wäsche wegräumen'],
+['Müll','','Einen Müllbeutel zubinden und an die Tür stellen','Einen Müllbeutel runter tragen','Ganzen Müll runter tragen'],
+['Bad','Handtuch tauschen','Klo putzen','Das Waschbecken auswischen','Waschbecken, Badewanne und WC putzen'],
 ['Boden','Eine Sache vom Boden aufheben','Fünf Sachen vom Boden aufheben','Einen Raum saugen','Die ganze Wohnung saugen'],
 ['Aufräumen','Eine Sache an ihren Platz legen','Fünf Sachen an ihren Platz legen','Eine Fläche freiräumen','Einen Raum aufräumen'],
 ['Bett','Die Bettdecke aufschütteln','Das Bett machen','Das Kissen neu beziehen','Das Bett komplett neu beziehen'],
@@ -119,11 +119,8 @@ const samples=[
 ['Spiegel','Einen Fleck vom Spiegel wischen','Einen Spiegel putzen','Spiegel und Waschbecken putzen','Alle Spiegel in der Wohnung putzen'],
 ['Fenster','Einen Fingerabdruck wegwischen','Eine Fensterbank abwischen','Ein Fenster putzen','Alle Fenster in einem Raum putzen'],
 ['Altglas und Papier','Eine leere Flasche zum Altglas stellen','Einen Karton zerkleinern','Altpapier zusammenpacken','Altglas und Altpapier wegbringen'],
-['Handtücher','Ein benutztes Handtuch in die Wäsche geben','Das Geschirrtuch austauschen','Alle Handtücher austauschen','Handtücher waschen und aufhängen'],
-['Kleidung','Ein Kleidungsstück weghängen','Drei Kleidungsstücke weghängen','Den Kleiderstapel wegräumen','Ein Schrankfach aussortieren'],
 ['Flur','Ein Paar Schuhe wegstellen','Alle Schuhe ordentlich hinstellen','Schuhe und Jacken wegräumen','Den Flur aufräumen und saugen'],
 ['Sofa','Ein Kissen zurechtrücken','Decken und Kissen ordnen','Das Sofa freiräumen','Das Sofa absaugen, auch in den Ritzen'],
-['Nachttisch','Ein Glas in die Küche bringen','Drei Sachen wegräumen','Den Nachttisch freiräumen und abwischen','Rund ums Bett aufräumen und saugen'],
 ['Vorräte','Eine fehlende Sache notieren','Eine kurze Einkaufsliste schreiben','Ein Vorratsfach durchsehen','Den Vorratsschrank ausräumen und auswischen'],
 ['Post','Einen Brief öffnen','Werbung aussortieren','Die Post auf „erledigen“ und „ablegen“ verteilen','Die Post durchgehen und ablegen'],
 ['Pflanzen','Eine Pflanze anschauen, ob sie Wasser braucht','Eine Pflanze gießen','Alle Pflanzen gießen','Pflanzen gießen und welke Blätter entfernen']];
@@ -137,14 +134,13 @@ let v={view:'home',e:0,size:0,id:null,skip:[]};
 try{const r=localStorage.getItem(KEY);tasks=r?JSON.parse(r):fresh();if(!Array.isArray(tasks))tasks=fresh();tasks.forEach(four)}catch{tasks=fresh()}
 // Vor jeder Umstellung den alten Stand sichern
 try{const H=KEY+'-verlauf',o=localStorage.getItem(KEY),h=JSON.parse(localStorage.getItem(H)||'[]');if(o&&h[0]?.d!==o)localStorage.setItem(H,JSON.stringify([{z:Date.now(),d:o},...h].slice(0,10)))}catch{}
-// Später ergänzte Beispiele einmalig anhängen, ohne eigene Aufgaben zu verändern
+// Feste Liste einmalig übernehmen, danach bleiben Änderungen auf dem Gerät unberührt. Der alte Stand liegt im Verlauf
 try{const S=KEY+'-beispiele';
-  if(localStorage.getItem(KEY)&&!localStorage.getItem(S)){
-    const names=tasks.map(t=>t.name.trim().toLowerCase());
-    tasks.push(...fresh().slice(8).filter(t=>!names.includes(t.name.toLowerCase())));
+  if(localStorage.getItem(KEY)&&localStorage.getItem(S)!=='3'){
+    const old=tasks;tasks=fresh().map(t=>({...t,last:old.find(o=>o.name===t.name)?.last||0}));
     localStorage.setItem(KEY,JSON.stringify(tasks));
   }
-  localStorage.setItem(S,'2')}catch{}
+  localStorage.setItem(S,'3')}catch{}
 const say=t=>$('msg').textContent=t;
 // Mehrere Fenster: vor jeder Änderung den neuesten gespeicherten Stand übernehmen, nie mit einem alten überschreiben
 let raw=null;try{raw=localStorage.getItem(KEY)}catch{}
