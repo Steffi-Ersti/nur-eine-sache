@@ -33,6 +33,14 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;min-heigh
 <style>
 #home{min-height:100%;display:flex;flex-direction:column}
 #home header{padding:calc(28px + var(--top)) max(5vw,20px) 22px;display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-between;align-items:center}
+#tabs{flex:1 0 100%;display:grid;grid-template-columns:repeat(4,auto);gap:6px;order:-1;margin-bottom:14px}
+#tabs button{border:2px solid var(--line);background:none;border-radius:12px;padding:8px 4px;font-size:15px;font-weight:600}
+#tabs [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#levels{flex:1;display:flex;flex-direction:column}
+#orga{flex:1;background:var(--c3);color:var(--t3);--fg:var(--t3);--field:var(--c3);--line:var(--t3);padding:32px max(5vw,20px) calc(32px + var(--bot,0px));display:flex;flex-direction:column;gap:32px}
+#orga .mid{display:grid;gap:22px;flex:1;align-content:center}
+#orga h2{font-size:clamp(32px,7vw,52px);line-height:1.08;margin:0;overflow-wrap:break-word;max-width:18ch}
+#oform{display:flex;flex-wrap:wrap;gap:10px;align-items:end}#oform label{flex:1 1 200px}#oform p{flex:1 0 100%;font-size:15px}#osay:empty{display:none}
 .lvl{flex:1;min-height:100px;border:0;text-align:left;padding:20px max(5vw,20px);display:flex;flex-direction:column;justify-content:flex-end}
 .lvl:last-child{padding-bottom:calc(20px + var(--bot))}
 .lvl b{font-size:clamp(30px,6vw,44px);line-height:1.1}
@@ -41,11 +49,20 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;min-heigh
 </style>
 <p id="warn" role="alert" hidden style="padding:16px max(5vw,20px)">Deine Änderungen werden hier gerade nicht gespeichert. Kopiere dir unter „Aufgaben bearbeiten“ eine Sicherung.</p>
 <main id="home">
-  <header><h1 tabindex="-1">Wie viel Energie hast du gerade?</h1><button class="link" id="toEdit">Aufgaben bearbeiten</button></header>
+  <header><h1 id="q" tabindex="-1">Wie viel Energie hast du gerade?</h1><button class="link" id="toEdit">Bearbeiten</button>
+  <div id="tabs" role="group" aria-label="Bereich"><button data-a="haushalt" aria-pressed="true">Haushalt</button><button data-a="essen" aria-pressed="false">Essen</button><button data-a="bewegung" aria-pressed="false">Bewegung</button><button data-a="orga" aria-pressed="false">Orga</button></div></header>
+  <div id="levels">
   <button class="lvl" data-e="0"><b>Keine</b></button>
   <button class="lvl" data-e="1"><b>Wenig</b></button>
   <button class="lvl" data-e="2"><b>Etwas</b></button>
   <button class="lvl" data-e="3"><b>Viel</b></button>
+  </div>
+  <section id="orga" hidden>
+    <div class="mid"><h2 id="otask"></h2><div class="acts" id="oacts"></div></div>
+    <form id="oform"><label for="onew">Was fällt dir ein?<input id="onew" autocomplete="off" enterkeyhint="done"></label><button class="btn">Merken</button>
+      <p id="osay" role="status"></p><p>Feste Fristen gehören zusätzlich in deinen Kalender.</p></form>
+    <details id="oall"><summary>Alles Notierte</summary><div id="olist"></div></details>
+  </section>
 </main>
 
 <style>
@@ -78,18 +95,18 @@ details>div{display:grid;gap:12px;padding-bottom:14px}
 </style>
 <main id="edit" hidden>
   <div><button class="link" id="back2">Zurück</button></div>
-  <h1 tabindex="-1">Aufgaben</h1>
-  <p>Tippe eine Aufgabe an, um sie zu ändern oder zu löschen. Lässt du eine Größe leer, wird die Aufgabe bei dieser Energie nicht vorgeschlagen. Änderungen werden sofort gespeichert.</p>
+  <h1 id="etitle" tabindex="-1">Aufgaben</h1>
+  <p>Tippe einen Eintrag an, um ihn zu ändern oder zu löschen. Lässt du eine Größe leer, wird er bei dieser Energie nicht vorgeschlagen. Änderungen werden sofort gespeichert.</p>
   <button class="btn" id="add">Neue Aufgabe</button>
   <button class="btn" id="undo" hidden>Löschen rückgängig</button>
   <div id="list"></div>
   <details><summary>Sicherung</summary><div>
-    <p>Deine Aufgaben liegen nur auf diesem Gerät. Mit einer Sicherung kannst du sie übertragen oder wiederherstellen.</p>
+    <p>Alles liegt nur auf diesem Gerät. Eine Sicherung enthält alle vier Bereiche, auch deine Orga-Notizen.</p>
     <button class="btn" id="file">Sicherung als Datei speichern</button>
     <label for="open">Sicherungsdatei laden<input type="file" id="open" accept=".json,application/json"></label>
     <button class="btn" id="copy">Sicherung kopieren</button>
     <label for="paste">Sicherungstext<textarea id="paste" rows="4"></textarea></label>
-    <button class="btn" id="load">Aufgaben hieraus ersetzen</button>
+    <button class="btn" id="load">Sicherung laden</button>
   </div></details>
   <details><summary>Frühere Stände</summary><div>
     <p>Bei jedem Öffnen wird der letzte Stand automatisch aufgehoben. Die letzten zehn bleiben.</p>
@@ -101,7 +118,7 @@ details>div{display:grid;gap:12px;padding-bottom:14px}
 
 <script>
 {
-const $=i=>document.getElementById(i),KEY='nur-eine-sache-v1';
+const PREVIEW=false,$=i=>document.getElementById(i),KEY='nur-eine-sache-v1';
 const samples=[
 ['Küche','Arbeitsfläche wischen','Spülmaschine einräumen','Spülmaschine ausräumen','Backofen reinigen'],
 ['Wäsche','Wäsche vom Boden in den Korb legen','Wäsche in Hell und Dunkel sortieren','Eine Maschine anstellen','Wäsche wegräumen'],
@@ -124,105 +141,170 @@ const samples=[
 ['Vorräte','Eine fehlende Sache notieren','Eine kurze Einkaufsliste schreiben','Ein Vorratsfach durchsehen','Den Vorratsschrank ausräumen und auswischen'],
 ['Post','Einen Brief öffnen','Werbung aussortieren','Die Post auf „erledigen“ und „ablegen“ verteilen','Die Post durchgehen und ablegen'],
 ['Pflanzen','Eine Pflanze anschauen, ob sie Wasser braucht','Eine Pflanze gießen','Alle Pflanzen gießen','Pflanzen gießen und welke Blätter entfernen']];
+const essen=[
+['Brot','Brot mit etwas drauf','Getoastetes Brot mit Tomate','Belegtes Brot mit Ei und Gurke','Überbackene Brote mit Salat'],
+['Müsli','Müsli mit Milch oder Joghurt','Müsli mit einem Apfel','Haferbrei mit Obst',''],
+['Vorgekochtes','Etwas Vorgekochtes aufwärmen','Vorgekochtes mit Rohkost dazu','Vorgekochtes mit frischem Salat',''],
+['Nudeln','','Nudeln mit Pesto','Nudeln mit Tomatensoße und Gemüse','Nudelauflauf'],
+['Suppe','Eine fertige Suppe aufwärmen','Fertige Suppe mit Brot','Suppe mit Tiefkühlgemüse','Frische Gemüsesuppe'],
+['Kartoffeln','','Pellkartoffeln mit Quark','Ofenkartoffeln mit Quark und Salat','Kartoffelgratin mit Salat'],
+['Reis','','Reis mit Tiefkühlgemüse','Gebratener Reis mit Gemüse und Ei','Frisches Curry mit Reis'],
+['Eier','','Rührei mit Brot','Omelett mit Gemüse','Shakshuka mit Brot'],
+['Pizza','Tiefkühlpizza','Tiefkühlpizza mit Rohkost dazu','Flammkuchen auf fertigem Teig','Selbst gemachte Pizza'],
+['Wraps','Wrap mit Frischkäse','Wrap mit Käse und Gemüse','Gefüllte Wraps aus der Pfanne','Wraps mit selbst gemachter Füllung']];
+const bewegung=[
+['Strecken','Einmal im Sitzen oder Liegen strecken','Zwei Minuten dehnen','Zehn Minuten dehnen','Eine halbe Stunde Yoga'],
+['Rausgehen','Kurz ans offene Fenster stellen','Einmal vor die Tür gehen','Zehn Minuten spazieren','Eine Stunde spazieren'],
+['Schultern und Rücken','Dreimal die Schultern kreisen','Schultern und Nacken lockern','Zehn Minuten Rückenübungen','Eine halbe Stunde Rückentraining'],
+['Beine','Im Sitzen die Füße kreisen','Fünf Kniebeugen','Zehn Minuten Beinübungen','Eine halbe Stunde Krafttraining'],
+['Musik','Zu einem Lied mitwippen','Zu einem Lied bewegen','Zu drei Liedern tanzen','Eine halbe Stunde tanzen'],
+['Training','','Sportsachen anziehen, mehr nicht','Zehn Minuten trainieren','Ein richtiges Training']];
+const AREAS={
+haushalt:{edit:'Aufgaben',add:'Neue Aufgabe',name:'Aufgabe',go:'Erledigt',less:'Kleiner, bitte',done:'Gut. Das reicht.',note:'Du kannst hier aufhören.',no:1},
+essen:{edit:'Essen',add:'Neues Essen',name:'Essen',go:'Das nehme ich',less:'Einfacher, bitte',done:'Gute Wahl.',note:'Lass es dir schmecken.'},
+bewegung:{edit:'Bewegung',add:'Neue Bewegung',name:'Bewegung',go:'Erledigt',less:'Kleiner, bitte',done:'Gut. Das reicht.',note:'Du kannst hier aufhören.',no:1}};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const fresh=()=>samples.map(([name,...s],i)=>({id:'b'+i,name,s,last:0}));
+const mk=(a,p)=>a.map(([name,...s],i)=>({id:p+i,name,s,last:0}));
+const get=k=>{try{return localStorage.getItem(k)}catch{return null}};
 // Ältere Stände hatten drei Größen: „Wenig“ kommt dazu, eigene Texte bleiben erhalten
 const four=t=>{if(t.s.length===3){const b=samples.find(x=>x[0]===t.name&&x[1]===t.s[0]);t.s.splice(1,0,b?b[2]:t.s[0])}return t};
-const clean=a=>{if(!Array.isArray(a))throw 0;return a.map(t=>{if(!t||!Array.isArray(t.s))throw 0;four(t);return{id:uid(),name:String(t.name??''),s:[0,1,2,3].map(i=>String(t.s[i]??'')),last:Number(t.last)||0}})};
-let tasks,opened=null,removed=null,prev=0;
-let v={view:'home',e:0,size:0,id:null,skip:[]};
-try{const r=localStorage.getItem(KEY);tasks=r?JSON.parse(r):fresh();if(!Array.isArray(tasks))tasks=fresh();tasks.forEach(four)}catch{tasks=fresh()}
-// Vor jeder Umstellung den alten Stand sichern
-try{const H=KEY+'-verlauf',o=localStorage.getItem(KEY),h=JSON.parse(localStorage.getItem(H)||'[]');if(o&&h[0]?.d!==o)localStorage.setItem(H,JSON.stringify([{z:Date.now(),d:o},...h].slice(0,10)))}catch{}
-// Feste Liste einmalig übernehmen, danach bleiben Änderungen auf dem Gerät unberührt. Der alte Stand liegt im Verlauf
-try{const S=KEY+'-beispiele';
-  if(localStorage.getItem(KEY)&&localStorage.getItem(S)!=='3'){
-    const old=tasks;tasks=fresh().map(t=>({...t,last:old.find(o=>o.name===t.name)?.last||0}));
-    localStorage.setItem(KEY,JSON.stringify(tasks));
-  }
-  localStorage.setItem(S,'3')}catch{}
-const say=t=>$('msg').textContent=t;
-// Mehrere Fenster: vor jeder Änderung den neuesten gespeicherten Stand übernehmen, nie mit einem alten überschreiben
-let raw=null;try{raw=localStorage.getItem(KEY)}catch{}
-const sync=()=>{try{const now=localStorage.getItem(KEY);if(!now||now===raw)return false;const a=JSON.parse(now);if(!Array.isArray(a))return false;
-  a.forEach(four);tasks=a.map(n=>{const o=tasks.find(t=>t.id===n.id);return o?Object.assign(o,n):n});raw=now;return true}catch{return false}};
-const save=()=>{try{const n=JSON.stringify(tasks);localStorage.setItem(KEY,n);raw=n;$('warn').hidden=true}catch{$('warn').hidden=false}};
-// Verlauf: bei jedem Öffnen den vorhandenen Stand sichern, die letzten zehn bleiben
-const HIST=KEY+'-verlauf';
-const history_=()=>{try{const h=JSON.parse(localStorage.getItem(HIST));return Array.isArray(h)?h:[]}catch{return[]}};
-const keep=()=>{try{const now=localStorage.getItem(KEY),h=history_();if(!now||h[0]?.d===now)return;localStorage.setItem(HIST,JSON.stringify([{z:Date.now(),d:now},...h].slice(0,10)))}catch{}};
-keep();
-const past=()=>{const h=history_();$('hist').replaceChildren(...h.map(x=>{const b=document.createElement('button');b.className='btn';
-  b.textContent='Stand vom '+new Date(x.z).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'});
-  b.onclick=()=>{try{const a=JSON.parse(x.d);sync();keep();tasks=a.map(four);removed=null;save();list();say('Stand wiederhergestellt. Der vorherige steht auch in der Liste.')}catch{say('Dieser Stand ließ sich nicht laden.')}};return b}));
-  $('nohist').hidden=!!h.length};
-const cur=()=>tasks.find(t=>t.id===v.id);
+const cleanList=a=>{if(!Array.isArray(a))throw 0;return a.map(t=>{if(!t||!Array.isArray(t.s))throw 0;four(t);return{id:String(t.id||uid()),name:String(t.name??''),s:[0,1,2,3].map(i=>String(t.s[i]??'')),last:Number(t.last)||0}})};
+const cleanOrga=o=>{if(!o||!Array.isArray(o.items))throw 0;return{items:o.items.map(x=>({id:String(x.id||uid()),t:String(x.t??''),d:String(x.d??'')})),day:String(o.day||''),id:o.id||null,over:!!o.over}};
 
+// Speicher: ein Eintrag je Bereich. Der Haushalt behält seinen bisherigen Schlüssel
+const store=(key,init,clean)=>{
+  const o={key,clean,raw:get(key)};
+  try{o.val=o.raw?clean(JSON.parse(o.raw)):init()}catch{o.val=init()}
+  // Mehrere Fenster: vor jeder Änderung den neuesten Stand übernehmen, nie mit einem alten überschreiben
+  o.sync=()=>{const now=get(key);if(!now||now===o.raw)return false;try{const n=clean(JSON.parse(now)),old=o.val;
+    const join=(a,b)=>a.map(x=>{const y=b.find(t=>t.id===x.id);return y?Object.assign(y,x):x});
+    o.val=Array.isArray(n)?join(n,old):{...n,items:join(n.items,old.items)};o.raw=now;return true}catch{return false}};
+  o.save=()=>{try{const n=JSON.stringify(o.val);localStorage.setItem(key,n);o.raw=n;$('warn').hidden=true}catch{$('warn').hidden=false}send()};
+  return o};
+const S={haushalt:store(KEY,()=>mk(samples,'b'),cleanList),essen:store(KEY+'-essen',()=>mk(essen,'e'),cleanList),
+  bewegung:store(KEY+'-bewegung',()=>mk(bewegung,'w'),cleanList),orga:store(KEY+'-orga',()=>({items:[],day:'',id:null,over:false}),cleanOrga)};
+let v={view:'home',a:'haushalt',e:0,size:0,id:null,skip:[]},opened=null,removed=null,prev=0,back=null;
+const syncAll=()=>Object.values(S).map(o=>o.sync()).some(Boolean);
+const L=()=>S[v.a],T=()=>AREAS[v.a],cur=()=>L().val.find(t=>t.id===v.id);
+const say=t=>$('msg').textContent=t;
+
+// Nur in der Vorschau: Listen (ohne Orga) in den privaten Speicher des Artefakts legen, damit sie fest in die App übernommen werden können
+let timer,dev;
+function send(){if(!PREVIEW)return;clearTimeout(timer);timer=setTimeout(async()=>{try{
+  if(!dev){dev=get(KEY+'-geraet')||uid();try{localStorage.setItem(KEY+'-geraet',dev)}catch{}}
+  const db=await window.claude?.use?.('db');if(db)await db.doc('stand/'+dev).set({zeit:Date.now(),gespeichert:S.haushalt.raw!==null,aufgaben:JSON.stringify(S.haushalt.val),essen:JSON.stringify(S.essen.val),bewegung:JSON.stringify(S.bewegung.val)});
+}catch(e){console.warn(e)}},1200)}
+
+// Verlauf: bei jedem Öffnen den vorhandenen Stand sichern, die letzten zehn bleiben. Alte Einträge (d) enthalten nur den Haushalt
+const HIST=KEY+'-verlauf';
+const past=()=>{try{const h=JSON.parse(get(HIST));return Array.isArray(h)?h:[]}catch{return[]}};
+const keep=()=>{const s={},h=past();for(const k in S){const r=get(S[k].key);if(r)s[k]=r}
+  if(!Object.keys(s).length||JSON.stringify(h[0]?.s)===JSON.stringify(s))return;
+  try{localStorage.setItem(HIST,JSON.stringify([{z:Date.now(),s},...h].slice(0,10)))}catch{}};
+keep();
+// Feste Liste einmalig übernehmen, danach bleiben Änderungen auf dem Gerät unberührt. Der alte Stand liegt im Verlauf
+if(S.haushalt.raw&&get(KEY+'-beispiele')!=='3'&&!PREVIEW){const old=S.haushalt.val;S.haushalt.val=mk(samples,'b').map(t=>({...t,last:old.find(o=>o.name===t.name)?.last||0}));S.haushalt.save()}
+try{localStorage.setItem(KEY+'-beispiele','3')}catch{}
+
+function restore(x){ // erst alles prüfen, dann ersetzen
+  const m=Array.isArray(x)?{haushalt:x}:x,n={};for(const k in S)if(m?.[k])n[k]=S[k].clean(m[k]);
+  if(!Object.keys(n).length)throw 0;
+  syncAll();keep();for(const k in n){S[k].val=n[k];S[k].save()}removed=null;list()}
+const restoreText=t=>{try{restore(JSON.parse(t));say('Sicherung geladen. Der vorherige Stand steht unter „Frühere Stände“.')}catch{say('Das ist keine gültige Sicherung. Es wurde nichts geändert.')}};
+const backup=()=>JSON.stringify(Object.fromEntries(Object.entries(S).map(([k,o])=>[k,o.val])));
+
+const day=()=>new Date().toLocaleDateString('sv');
+function buttons(box,items){$(box).replaceChildren(...items.map(([label,fn,main])=>{const b=document.createElement('button'),s=document.createElement('span');
+  b.className='btn'+(main?' main':'');s.textContent=label;b.append(s);b.onclick=fn;return b}))}
+const home=()=>{v.view='home';v.skip=[];v.id=null;show()};
+const edit=()=>{syncAll();v.view='edit';show()};
+const other=()=>{if(v.id)v.skip.push(v.id);pick()};
 function pick(){
-  sync();
-  const all=tasks.filter(t=>t.s[v.e].trim());
+  L().sync();
+  const all=L().val.filter(t=>t.s[v.e].trim());
   let c=all.filter(t=>!v.skip.includes(t.id));
   if(!c.length){v.skip=all.length>1&&v.id?[v.id]:[];c=all.filter(t=>!v.skip.includes(t.id))}
   // am längsten nicht gemacht zuerst, bei Gleichstand zufällig
   const min=Math.min(...c.map(t=>t.last));c=c.filter(t=>t.last===min);
   v.id=c.length?c[Math.floor(Math.random()*c.length)].id:null;v.size=v.e;v.view='task';show();
 }
-function buttons(list){
-  $('acts').replaceChildren(...list.map(([label,fn,main])=>{const b=document.createElement('button'),s=document.createElement('span');
-    b.className='btn'+(main?' main':'');s.textContent=label;b.append(s);b.onclick=fn;return b}));
+function orga(){
+  const O=S.orga;O.sync();const o=O.val,t=day();
+  // höchstens eine Sache am Tag, Neues frühestens ab morgen
+  if(o.day!==t){const n=o.items.find(x=>x.d!==t);if(n){Object.assign(o,{day:t,id:n.id,over:false});O.save()}}
+  const x=o.day===t&&!o.over?o.items.find(i=>i.id===o.id):null;
+  $('otask').textContent=x?x.t:o.day===t&&o.over?'Das war’s für heute.':'Heute steht nichts an.';
+  const again=back?[[back.del?'Löschen rückgängig':'Doch nicht erledigt',()=>{O.sync();O.val.items.splice(back.i,0,back.x);if(!back.del)Object.assign(O.val,{id:back.x.id,over:false});back=null;O.save();show()}]]:[];
+  buttons('oacts',x?[['Erledigt',()=>{O.sync();const i=O.val.items.findIndex(k=>k.id===x.id);if(i>=0)back={i,x:O.val.items.splice(i,1)[0]};O.val.over=true;O.save();show()},1],
+    ['Heute nicht',()=>{O.sync();const i=O.val.items.findIndex(k=>k.id===x.id);if(i>=0)O.val.items.push(...O.val.items.splice(i,1));O.val.over=true;O.save();back=null;show()}],...again]:again);
+  $('oall').hidden=!o.items.length;
+  $('olist').replaceChildren(...o.items.map(k=>{const r=document.createElement('div'),d=document.createElement('button');r.className='row';d.className='link';d.textContent='Löschen';d.setAttribute('aria-label',k.t+' löschen');
+    d.onclick=()=>{O.sync();const i=O.val.items.findIndex(y=>y.id===k.id);if(i>=0)back={i,x:O.val.items.splice(i,1)[0],del:1};O.save();show(false)};
+    r.append(field('Notiz','o-'+k.id,k.t,z=>k.t=z,'',O),d);return r}));
 }
-const home=()=>{v.view='home';v.skip=[];v.id=null;show()};
-const other=()=>{if(v.id)v.skip.push(v.id);pick()};
 function show(focus=true){
-  const one=['task','done','no'].includes(v.view);
+  const one=['task','done','no'].includes(v.view),org=v.view==='home'&&v.a==='orga';
   $('home').hidden=v.view!=='home';$('one').hidden=!one;$('edit').hidden=v.view!=='edit';
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===v.a));
+  $('levels').hidden=org;$('orga').hidden=!org;$('toEdit').hidden=org;
+  $('q').textContent=org?'Eine Sache pro Tag':'Wie viel Energie hast du gerade?';
+  if(org)orga();
   if(one){
-    const o=$('one'),f=`var(--c${v.e})`,t=`var(--t${v.e})`;
+    const o=$('one'),f=`var(--c${v.e})`,t=`var(--t${v.e})`,A=T(),x=cur();
     o.style.background=f;o.style.color=t;o.style.setProperty('--field',f);o.style.setProperty('--fg',t);
-    let a='',h='',n='';const x=cur();
-    if(v.view==='task'&&!x){h='Dafür ist gerade nichts hinterlegt.';buttons([['Aufgaben bearbeiten',()=>{sync();v.view='edit';show()},1]])}
+    let a='',h='',n='';
+    const undo=then=>()=>{L().sync();const y=cur();if(y){y.last=prev;L().save()}then()};
+    if(v.view==='task'&&!x){h='Dafür ist gerade nichts hinterlegt.';buttons('acts',[['Bearbeiten',edit,1]])}
     else if(v.view==='task'){
       a=x.name;h=x.s[v.size];
       const smaller=[...Array(v.size).keys()].reverse().find(i=>x.s[i].trim()&&x.s[i]!==x.s[v.size]);
-      buttons([['Erledigt',()=>{sync();prev=x.last;x.last=Date.now();save();v.view='done';show()},1],
-        ...(smaller!==undefined?[['Kleiner, bitte',()=>{v.size=smaller;show()}]]:[]),
-        ['Was anderes',other],['Heute nicht',()=>{v.view='no';show()}]]);
+      buttons('acts',[[A.go,()=>{L().sync();const y=cur();if(y){prev=y.last;y.last=Date.now();L().save()}v.view='done';show()},1],
+        ...(smaller!==undefined?[[A.less,()=>{v.size=smaller;show()}]]:[]),
+        ['Was anderes',other],...(A.no?[['Heute nicht',()=>{v.view='no';show()}]]:[])]);
     }else if(v.view==='done'){
-      h='Gut. Das reicht.';n='Du kannst hier aufhören.';
-      buttons([['Fertig',home,1],['Noch eine',other],['Doch nicht erledigt',()=>{sync();if(x){x.last=prev;save()}v.view='task';show()}]]);
-    }else{h='In Ordnung.';n='Heute muss nichts mehr. Es sammelt sich hier auch nichts an.';buttons([['Fertig',home,1]])}
+      h=A.done;n=A.note;
+      buttons('acts',[['Fertig',home,1],...(v.a==='essen'?[['Doch was anderes',undo(other)]]:[['Noch eine',other],['Doch nicht erledigt',undo(()=>{v.view='task';show()})]])]);
+    }else{h='In Ordnung.';n='Heute muss nichts mehr. Es sammelt sich hier auch nichts an.';buttons('acts',[['Fertig',home,1]])}
     $('area').textContent=a;$('task').textContent=h;$('note').textContent=n;
   }
   if(v.view==='edit')list();
   if(focus){scrollTo(0,0);document.querySelector('main:not([hidden]) h1').focus()}
 }
-function field(label,id,val,set,cls){
+function field(label,id,val,set,cls,o=L()){
   const l=document.createElement('label'),i=document.createElement('input');l.htmlFor=i.id=id;i.value=val;if(cls)i.className=cls;
-  i.oninput=()=>{sync();set(i.value);save()};l.append(label,i);return l;
+  i.oninput=()=>{o.sync();set(i.value);o.save()};l.append(label,i);return l;
 }
 function list(){
-  past();
-  $('undo').hidden=!removed;
-  $('list').replaceChildren(...tasks.map(t=>{
+  const o=L(),A=T(),h=past();
+  $('etitle').textContent=A.edit;$('add').textContent=A.add;$('undo').hidden=!removed;
+  $('hist').replaceChildren(...h.map(x=>{const b=document.createElement('button');b.className='btn';
+    b.textContent='Stand vom '+new Date(x.z).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'});
+    b.onclick=()=>{try{restore(x.s?Object.fromEntries(Object.entries(x.s).map(([k,r])=>[k,JSON.parse(r)])):JSON.parse(x.d));say('Stand wiederhergestellt. Der vorherige steht auch in der Liste.')}catch{say('Dieser Stand ließ sich nicht laden.')}};return b}));
+  $('nohist').hidden=!!h.length;
+  $('list').replaceChildren(...o.val.map(t=>{
     const f=document.createElement('details'),m=document.createElement('summary'),w=document.createElement('div'),r=document.createElement('div'),z=document.createElement('div'),d=document.createElement('button');
-    r.className='row';z.className='sizes';d.className='link';d.textContent='Löschen';d.setAttribute('aria-label',(t.name||'Aufgabe')+' löschen');
-    d.onclick=()=>{sync();const i=tasks.indexOf(t);if(i<0)return list();removed={t,i};tasks.splice(i,1);save();list();$('undo').scrollIntoView({block:'center'});$('undo').focus()};
-    r.append(field('Aufgabe','n-'+t.id,t.name,x=>{t.name=x;m.textContent=x||'Neue Aufgabe'},'name'),d);
+    r.className='row';z.className='sizes';d.className='link';d.textContent='Löschen';d.setAttribute('aria-label',(t.name||A.name)+' löschen');
+    d.onclick=()=>{o.sync();const i=o.val.findIndex(y=>y.id===t.id);if(i<0)return list();removed={i,t:o.val.splice(i,1)[0]};o.save();list();$('undo').scrollIntoView({block:'center'});$('undo').focus()};
+    r.append(field(A.name,'n-'+t.id,t.name,x=>{t.name=x;m.textContent=x||A.add},'name'),d);
     z.append(...['Keine Energie','Wenig Energie','Etwas Energie','Viel Energie'].map((l,i)=>field(l,`s${i}-`+t.id,t.s[i],x=>t.s[i]=x)));
-    m.textContent=t.name||'Neue Aufgabe';f.open=t.id===opened;w.append(r,z);f.append(m,w);return f}));
+    m.textContent=t.name||A.add;f.open=t.id===opened;w.append(r,z);f.append(m,w);return f}));
 }
 document.querySelectorAll('.lvl').forEach(b=>b.onclick=()=>{v.e=+b.dataset.e;v.skip=[];v.id=null;pick()});
-$('toEdit').onclick=()=>{sync();v.view='edit';show()};
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{v.a=b.dataset.a;back=null;$('osay').textContent='';show(false)});
+$('toEdit').onclick=edit;
 $('back').onclick=$('back2').onclick=()=>{removed=null;say('');home()};
-$('add').onclick=()=>{sync();const t={id:uid(),name:'',s:['','','',''],last:0};tasks.unshift(t);opened=t.id;save();list();$('n-'+t.id).focus()};
-$('undo').onclick=()=>{sync();if(removed)tasks.splice(removed.i,0,removed.t);removed=null;save();list()};
-$('copy').onclick=async()=>{const s=JSON.stringify(tasks);try{await navigator.clipboard.writeText(s);say('Kopiert.')}catch{$('paste').value=s;$('paste').select();say('Kopieren ging nicht automatisch. Der Text steht jetzt im Feld.')}};
-const restore=text=>{try{sync();keep();tasks=clean(JSON.parse(text));removed=null;save();list();say('Aufgaben ersetzt.')}catch{say('Das ist keine gültige Sicherung. Deine Aufgaben sind unverändert.')}};
-addEventListener('storage',e=>{if(e.key===KEY&&sync()&&v.view==='edit'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName))list()});
-$('load').onclick=()=>restore($('paste').value);
-$('open').onchange=async e=>{const f=e.target.files[0];if(f)restore(await f.text());e.target.value=''};
+$('oform').onsubmit=e=>{e.preventDefault();const t=$('onew').value.trim();if(!t)return;S.orga.sync();S.orga.val.items.push({id:uid(),t,d:day()});S.orga.save();$('onew').value='';back=null;orga();$('osay').textContent='Notiert. Kommt frühestens morgen dran.'};
+$('add').onclick=()=>{const o=L();o.sync();const t={id:uid(),name:'',s:['','','',''],last:0};o.val.unshift(t);opened=t.id;o.save();list();$('n-'+t.id).focus()};
+$('undo').onclick=()=>{L().sync();if(removed)L().val.splice(removed.i,0,removed.t);removed=null;L().save();list()};
+$('copy').onclick=async()=>{const s=backup();try{await navigator.clipboard.writeText(s);say('Kopiert.')}catch{$('paste').value=s;$('paste').select();say('Kopieren ging nicht automatisch. Der Text steht jetzt im Feld.')}};
+$('load').onclick=()=>restoreText($('paste').value);
+const typing=()=>/INPUT|TEXTAREA/.test(document.activeElement.tagName);
+addEventListener('storage',()=>{if(syncAll()&&!typing()&&(v.view==='edit'||v.a==='orga'))show(false)});
+// App bleibt am Handy oft offen: beim Zurückkehren an einem neuen Tag die Orga-Sache auffrischen
+let seen=day();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&seen!==day()){seen=day();back=null;if(v.view==='home'&&!typing())show(false)}});
+$('open').onchange=async e=>{const f=e.target.files[0];if(f)restoreText(await f.text());e.target.value=''};
 $('file').onclick=async()=>{
-  const f=new File([JSON.stringify(tasks)],'nur-eine-sache-sicherung.json',{type:'application/json'});
+  const f=new File([backup()],'nur-eine-sache-sicherung.json',{type:'application/json'});
   // Teilen-Menü auf dem Handy, sonst Download
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)};
