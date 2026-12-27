@@ -169,10 +169,10 @@ const bewegung=[
 ['Tanzen','','Zu einem Lied tanzen','Zu drei Liedern tanzen','Eine halbe Stunde tanzen'],
 ['Kraft zu Hause','','Fünf Kniebeugen','Zehn Minuten Kraftübungen','Eine halbe Stunde Krafttraining zu Hause'],
 ['Yoga','','Zwei ruhige Yogaübungen auf der Matte','Ein kurzes Yogavideo mitmachen','Eine halbe Stunde Yoga'],
-['Radfahren','','','Eine kurze Runde Rad fahren','Eine längere Radtour'],
 ['Schwimmen','','','','Schwimmen gehen']];
 // frühere Beispiellisten, nur zum Aufräumen bereits gespeicherter Stände
 const bewegungAlt=[
+['Radfahren','','','Eine kurze Runde Rad fahren','Eine längere Radtour'],
 ['Spazieren','','Eine kleine Runde um den Block','Eine halbe Stunde spazieren','Eine lange Runde spazieren'],
 ['Bouldern','','','','Bouldern gehen'],
 ['Fitnessstudio','','','','Ins Fitnessstudio gehen'],
@@ -229,11 +229,11 @@ keep();
 if(S.haushalt.raw&&get(KEY+'-beispiele')!=='3'&&!PREVIEW){const old=S.haushalt.val;S.haushalt.val=mk(samples,'b').map(t=>({...t,last:old.find(o=>o.name===t.name)?.last||0}));S.haushalt.save()}
 try{localStorage.setItem(KEY+'-beispiele','3')}catch{}
 // Bewegung: unveränderte alte Beispiele einmalig austauschen, Eigenes und Geändertes bleibt
-if(S.bewegung.raw&&get(KEY+'-bewegung-liste')!=='4'){const alt=[...bewegungAlt,...bewegung].map(x=>JSON.stringify(x)),vor=S.bewegung.val,eigen=vor.filter(t=>!alt.includes(JSON.stringify([t.name,...t.s])));
+if(S.bewegung.raw&&get(KEY+'-bewegung-liste')!=='5'){const alt=[...bewegungAlt,...bewegung].map(x=>JSON.stringify(x)),vor=S.bewegung.val,eigen=vor.filter(t=>!alt.includes(JSON.stringify([t.name,...t.s])));
   S.bewegung.val=[...mk(bewegung,'n').filter(n=>!eigen.some(t=>t.name.trim().toLowerCase()===n.name.toLowerCase()))
     // was aus der vorigen Liste schon gelöscht war, bleibt gelöscht
-    .filter(n=>get(KEY+'-bewegung-liste')!=='3'||bewegung.findIndex(b=>b[0]===n.name)>10||vor.some(t=>t.name===n.name)).map(n=>({...n,last:vor.find(t=>t.name===n.name)?.last||0})),...eigen];S.bewegung.save()}
-try{localStorage.setItem(KEY+'-bewegung-liste','4')}catch{}
+    .filter(n=>!['3','4'].includes(get(KEY+'-bewegung-liste'))||(get(KEY+'-bewegung-liste')==='3'&&bewegung.findIndex(b=>b[0]===n.name)>10)||vor.some(t=>t.name===n.name)).map(n=>({...n,last:vor.find(t=>t.name===n.name)?.last||0})),...eigen];S.bewegung.save()}
+try{localStorage.setItem(KEY+'-bewegung-liste','5')}catch{}
 
 function restore(x){ // erst alles prüfen, dann ersetzen
   const m=Array.isArray(x)?{haushalt:x}:x,n={};for(const k in S)if(m?.[k])n[k]=S[k].clean(m[k]);
