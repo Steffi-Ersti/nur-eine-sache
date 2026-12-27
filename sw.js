@@ -1,5 +1,5 @@
 // Online immer die neueste Version, offline die zuletzt geladene
-const PREFIX='nur-eine-sache-',CACHE=PREFIX+'8';
+const PREFIX='nur-eine-sache-',CACHE=PREFIX+'9';
 const FILES=['./','manifest.webmanifest','figtree.woff2','icon-192.png','icon-512.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)))});
 // Nur eigene Caches löschen: andere Apps unter derselben Adresse teilen sich den Speicher
